@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ボートレース投票パターン診断 | ボートレース多摩川</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --primary-dark: #0f172a;
+      --accent: #ff6b35;
+      --accent-light: #ffa500;
+      --success: #10b981;
+      --text: #fff;
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, #1a1f35 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* ===== ナビゲーション ===== */
+    .nav-bar {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--primary-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-emoji {
+      font-size: 1.8em;
+    }
+
+    .nav-title {
+      font-size: 0.9em;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* ===== メインコンテナ ===== */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    /* ===== ヘッダー ===== */
+    header {
+      text-align: center;
+      margin-bottom: 50px;
+      animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      font-size: 2.8em;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      font-size: 1.2em;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 0.95em;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    /* ===== セクション ===== */
+    .section {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(10px);
+      padding: 40px;
+      border-radius: 15px;
+      margin-bottom: 30px;
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    section h2 {
+      font-size: 1.8em;
+      margin-bottom: 30px;
+      color: var(--primary-light);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 15px;
+    }
+
+    /* ===== ボタン ===== */
+    .cta-button {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      color: #fff;
+      padding: 16px 50px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 10px 30px rgba(59, 130, 246, 0.4);
+      margin-top: 20px;
+    }
+
+    .cta-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(59, 130, 246, 0.6);
+    }
+
+    .cta-button:active {
+      transform: translateY(-1px);
+    }
+
+    /* ===== 診断フォーム ===== */
+    .quiz-container {
+      display: none;
+    }
+
+    .quiz-container.active {
+      display: block;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .progress-container {
+      margin-bottom: 30px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 15px;
+      border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-light), var(--accent));
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .progress-text {
+      font-size: 0.9em;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .question-card {
+      background: rgba(15, 23, 42, 0.5);
+      padding: 30px;
+      border-radius: 12px;
+      border-left: 5px solid var(--primary-light);
+      margin-bottom: 30px;
+    }
+
+    .question-card h3 {
+      font-size: 1.4em;
+      margin-bottom: 25px;
+      color: var(--primary-light);
+    }
+
+    .question-number {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 0.85em;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .options-grid {
+      display: grid;
+      gap: 15px;
+    }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      padding: 16px;
+      background: rgba(59, 130, 246, 0.08);
+      border: 2px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .option:hover {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: var(--primary-light);
+      transform: translateX(5px);
+    }
+
+    .option input[type="radio"] {
+      margin-right: 15px;
+      margin-top: 3px;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: var(--primary-light);
+    }
+
+    .option label {
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .option-text {
+      font-size: 1em;
+      line-height: 1.5;
+    }
+
+    /* ===== ボタングループ ===== */
+    .button-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 30px;
+    }
+
+    .btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      color: #fff;
+      flex: 1;
+      max-width: 300px;
+    }
+
+    .btn-next:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+
+    .btn-next:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: rgba(255, 255, 255, 0.2);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-back:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ===== 結果画面 ===== */
+    .result-container {
+      display: none;
+    }
+
+    .result-container.active {
+      display: block;
+      animation: resultFadeIn 0.6s ease-out;
+    }
+
+    @keyframes resultFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 40px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(255, 107, 53, 0.1));
+      border-radius: 15px;
+      border: 2px solid var(--primary-light);
+    }
+
+    .result-emoji {
+      font-size: 4em;
+      margin: 20px 0;
+    }
+
+    .result-type {
+      font-size: 2.5em;
+      font-weight: bold;
+      margin: 20px 0;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .result-subtype {
+      font-size: 1.2em;
+      color: #cbd5e1;
+      margin: 10px 0 20px 0;
+    }
+
+    .result-description {
+      background: rgba(15, 23, 42, 0.5);
+      padding: 25px;
+      border-radius: 12px;
+      line-height: 1.8;
+      margin-bottom: 30px;
+      border-left: 4px solid var(--primary-light);
+    }
+
+    /* ===== 投票パターンボックス ===== */
+    .voting-pattern-box {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(255, 107, 53, 0.05));
+      border: 2px solid var(--primary-light);
+      padding: 30px;
+      border-radius: 12px;
+      margin: 30px 0;
+    }
+
+    .voting-pattern-box h3 {
+      color: var(--accent);
+      margin-bottom: 20px;
+      font-size: 1.3em;
+    }
+
+    .pattern-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .pattern-item {
+      background: rgba(30, 41, 59, 0.8);
+      padding: 20px;
+      border-radius: 10px;
+      border: 2px solid var(--primary-light);
+      text-align: center;
+    }
+
+    .pattern-label {
+      font-size: 0.9em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .pattern-number {
+      font-size: 2.2em;
+      font-weight: bold;
+      color: var(--primary-light);
+      font-family: 'Courier New', monospace;
+    }
+
+    .pattern-desc {
+      font-size: 0.9em;
+      color: #cbd5e1;
+      margin-top: 15px;
+      line-height: 1.6;
+    }
+
+    /* ===== 情報カード ===== */
+    .info-section {
+      margin: 30px 0;
+    }
+
+    .info-section h3 {
+      color: var(--primary-light);
+      margin-bottom: 20px;
+      font-size: 1.3em;
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+    }
+
+    .info-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .info-card {
+      background: rgba(30, 41, 59, 0.8);
+      padding: 20px;
+      border-radius: 10px;
+      border-left: 4px solid var(--primary-light);
+      transition: all 0.3s;
+    }
+
+    .info-card:hover {
+      transform: translateY(-5px);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .info-card h4 {
+      color: var(--primary-light);
+      margin-bottom: 10px;
+      font-size: 1.1em;
+    }
+
+    .info-card p {
+      font-size: 0.95em;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    /* ===== テーブル ===== */
+    .comparison-table {
+      width: 100%;
+      margin: 20px 0;
+      border-collapse: collapse;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .comparison-table thead {
+      background: rgba(59, 130, 246, 0.2);
+    }
+
+    .comparison-table th,
+    .comparison-table td {
+      padding: 15px;
+      text-align: left;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .comparison-table th {
+      color: var(--primary-light);
+      font-weight: bold;
+      font-size: 0.95em;
+    }
+
+    .comparison-table tr:hover {
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .comparison-table td:first-child {
+      font-weight: bold;
+      color: var(--primary-light);
+    }
+
+    /* ===== シェアセクション ===== */
+    .share-section {
+      background: rgba(59, 130, 246, 0.1);
+      padding: 30px;
+      border-radius: 12px;
+      border: 2px solid var(--primary-light);
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .share-section h3 {
+      margin-bottom: 20px;
+      color: var(--primary-light);
+      font-size: 1.2em;
+    }
+
+    .share-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .share-btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1em;
+    }
+
+    .share-btn-x {
+      background: #000;
+      color: white;
+      border: 2px solid white;
+    }
+
+    .share-btn-x:hover {
+      background: white;
+      color: #000;
+      transform: scale(1.05);
+    }
+
+    .share-btn-copy {
+      background: var(--primary-light);
+      color: white;
+    }
+
+    .share-btn-copy:hover {
+      background: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .copy-notification {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--success);
+      color: white;
+      padding: 15px 25px;
+      border-radius: 8px;
+      display: none;
+      animation: slideUp 0.3s ease-out;
+      z-index: 1000;
+    }
+
+    .copy-notification.show {
+      display: block;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===== ホームページ情報 ===== */
+    .home-info-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      margin: 40px 0;
+    }
+
+    .home-info-card {
+      background: rgba(30, 41, 59, 0.7);
+      padding: 30px;
+      border-radius: 12px;
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      transition: all 0.3s;
+    }
+
+    .home-info-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary-light);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .home-info-card h3 {
+      color: var(--primary-light);
+      margin-bottom: 15px;
+      font-size: 1.3em;
+    }
+
+    .home-info-card p {
+      font-size: 0.95em;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    /* ===== フッター ===== */
+    footer {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 30px;
+      text-align: center;
+      margin-top: 60px;
+      border-top: 1px solid rgba(59, 130, 246, 0.2);
+      color: #94a3b8;
+    }
+
+    /* ===== レスポンシブ ===== */
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2em;
+      }
+
+      .container {
+        padding: 20px 15px;
+      }
+
+      .section {
+        padding: 25px;
+      }
+
+      section h2 {
+        font-size: 1.4em;
+      }
+
+      .result-type {
+        font-size: 2em;
+      }
+
+      .result-emoji {
+        font-size: 3em;
+      }
+
+      .nav-bar {
+        padding: 12px 20px;
+      }
+
+      .logo {
+        font-size: 1.2em;
+      }
+
+      .share-buttons {
+        flex-direction: column;
+      }
+
+      .share-btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ナビゲーション -->
+  <nav class="nav-bar">
+    <div class="logo">
+      <span class="logo-emoji">⛵</span>
+      <div>
+        <div>ボートレース投票診断</div>
+        <div class="nav-title">ボートレース多摩川</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- ===== ホーム画面 ===== -->
+    <div id="homeSection" style="display: block;">
+      <header>
+        <h1>あなたのボートレース投票タイプ診断</h1>
+        <p class="tagline">🐎 競馬脳で読み解く 🎲 ボートレース予想</p>
+        <p class="subtitle">
+          あなたの競馬予想スタイルから、<br>
+          ボートレース多摩川での最適な投票パターンを診断します。<br>
+          <br>
+          12の質問に答えるだけで、あなたが目指すべき<br>
+          3連単パターンが明確になります。
+        </p>
+      </header>
+
+      <div class="section">
+        <h2>📊 この診断について</h2>
+        
+        <div class="home-info-cards">
+          <div class="home-info-card">
+            <h3>🎯 3つの投票タイプ</h3>
+            <p>
+              <strong>安定狙い層</strong><br>
+              本命軸で着実に的中を狙う<br>
+              <br>
+              <strong>中穴狙い層</strong><br>
+              本命+穴のバランス型<br>
+              <br>
+              <strong>大穴狙い層</strong><br>
+              穴艇で大勝利を狙う
+            </p>
+          </div>
+
+          <div class="home-info-card">
+            <h3>⏱️ 診断時間</h3>
+            <p>
+              12の質問に回答<br>
+              <br>
+              目安時間：<br>
+              <strong>3～5分</strong><br>
+              <br>
+              すべてシンプルな選択肢
+            </p>
+          </div>
+
+          <div class="home-info-card">
+            <h3>🚀 診断後</h3>
+            <p>
+              多摩川での具体的な<br>
+              投票パターンを提示<br>
+              <br>
+              <strong>X（Twitter）で<br>
+              結果をシェア可能</strong>
+            </p>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+          <button class="cta-button" onclick="startQuiz()">
+            🎲 診断を始める
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>ボートレース多摩川とは</h2>
+        <div class="info-cards">
+          <div class="info-card">
+            <h4>📍 立地の特徴</h4>
+            <p>
+              神奈川県川崎市の多摩川に立地。
+              都市部に近く、アクセスが良好。
+              平日は来客が少なく、
+              週末は賑わう傾向です。
+            </p>
+          </div>
+
+          <div class="info-card">
+            <h4>🌊 潮の影響</h4>
+            <p>
+              多摩川は干満差が全国で最も大きく、
+              潮の流れが複雑です。
+              時間帯によって流れが大きく変わり、
+              予想の難度が変動します。
+            </p>
+          </div>
+
+          <div class="info-card">
+            <h4>⛵ 外枠の活躍</h4>
+            <p>
+              複雑な流れにより、
+              外枠艇（4-5-6番）が
+              意外と活躍する施設。
+              穴狙いに向いています。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 診断画面 ===== -->
+    <div id="quizSection" class="section quiz-container">
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text">
+          <span>質問 <span id="currentQuestion">1</span> / <span id="totalQuestions">12</span></span>
+          <span id="progressPercent">0%</span>
+        </div>
+      </div>
+
+      <div class="question-card">
+        <span class="question-number">Q<span id="qNum">1</span></span>
+        <h3 id="questionText"></h3>
+        <div class="options-grid" id="optionsContainer"></div>
+      </div>
+
+      <div class="button-group">
+        <button class="btn btn-back" onclick="prevQuestion()" id="backBtn" style="display: none;">
+          ← 戻る
+        </button>
+        <button class="btn btn-next" onclick="nextQuestion()" id="nextBtn" disabled>
+          次へ進む →
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== 結果画面 ===== -->
+    <div id="resultSection" class="section result-container">
+      <div class="result-header">
+        <div style="font-size: 0.95em; color: #94a3b8; margin-bottom: 15px;">診断完了！</div>
+        <div class="result-emoji" id="resultEmoji"></div>
+        <div class="result-type" id="resultType"></div>
+        <div class="result-subtype" id="resultSubtype"></div>
+      </div>
+
+      <div class="result-description" id="resultDescription"></div>
+
+      <!-- 投票パターン -->
+      <div class="voting-pattern-box">
+        <h3>🎯 多摩川での推奨投票パターン</h3>
+        <div class="pattern-row" id="votingPatterns"></div>
+        <div id="votingInfo" style="margin-top: 20px; padding: 15px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border-left: 3px solid var(--primary-light);"></div>
+      </div>
+
+      <!-- 詳細情報 -->
+      <div class="info-section">
+        <h3>📊 予想スタイル分析</h3>
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">項目</th>
+              <th style="width: 25%;">競馬での傾向</th>
+              <th style="width: 25%;">ボートでの対応</th>
+              <th style="width: 25%;">多摩川での活かし方</th>
+            </tr>
+          </thead>
+          <tbody id="analysisTable">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 多摩川でのアドバイス -->
+      <div class="info-section">
+        <h3>💡 多摩川での投票アドバイス</h3>
+        <div class="info-cards" id="adviceCards"></div>
+      </div>
+
+      <!-- 投票金額の目安 -->
+      <div class="info-section">
+        <h3>💰 投票金額の目安</h3>
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>月間予算</th>
+              <th>1レース当たり</th>
+              <th>投票数（月間）</th>
+              <th>目標成績</th>
+            </tr>
+          </thead>
+          <tbody id="budgetTable">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- シェアセクション -->
+      <div class="share-section">
+        <h3>📱 診断結果をシェア</h3>
+        <p style="margin-bottom: 20px; color: #cbd5e1;">
+          友人と診断結果を比較してみよう！
+        </p>
+        <div class="share-buttons">
+          <button class="share-btn share-btn-x" onclick="shareToX()">
+            𝕏 Xでシェア
+          </button>
+          <button class="share-btn share-btn-copy" onclick="copyResultURL()">
+            📋 URLをコピー
+          </button>
+        </div>
+      </div>
+
+      <!-- 次のアクション -->
+      <div style="text-align: center; margin-top: 50px; padding: 30px; background: rgba(59, 130, 246, 0.1); border-radius: 12px;">
+        <h3 style="color: var(--primary-light); margin-bottom: 20px;">👉 次のステップ</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+          <button class="cta-button" onclick="goHome()" style="margin: 0;">
+            ← 診断をやり直す
+          </button>
+          <button class="cta-button" onclick="visitTamakawa()" style="margin: 0;">
+            🚀 多摩川へ行く
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- コピー通知 -->
+  <div class="copy-notification" id="copyNotification">
+    ✓ URLをコピーしました！
+  </div>
+
+  <footer>
+    <p>© 2024 ボートレース投票パターン診断 | ボートレース多摩川</p>
+    <p style="margin-top: 15px; font-size: 0.9em;">
+      本サイトは情報提供を目的としています。<br>
+      ギャンブルは自己責任で、無理のない範囲でお楽しみください。
+    </p>
+  </footer>
+
+  <script>
+    // ===== 診断データ =====
+    const quizData = [
+      {
+        q: "あなたが競馬に費やす月間予算は？",
+        options: [
+          "3,000円未満（月数回程度）",
+          "3,000-10,000円（月1-2回程度）",
+          "10,000-50,000円（毎週参加）",
+          "50,000-100,000円（頻繁に参加）",
+          "100,000円以上（本格的に投資）",
+          "決めていない（気分次第）"
+        ],
+        scores: [3, 2, 0, -1, -2, -1]
+      },
+      {
+        q: "予想が外れたとき、あなたはどう対処する？",
+        options: [
+          "すぐに次のレースで取り戻そうとする",
+          "一旦冷静になって、分析して改善する",
+          "友人と愚痴を言ったり、SNSで共有して発散",
+          "一度休んで、気分転換してから再開",
+          "落ち込んで、しばらく競馬を避ける",
+          "運が悪かったと思って、気にしない"
+        ],
+        scores: [-2, 2, 0, 3, 2, -1]
+      },
+      {
+        q: "1レースで通常、何頭の馬に投票する？",
+        options: [
+          "1頭だけ（本命一点）",
+          "2-3頭（本命+準本命）",
+          "4-6頭（本命+複数穴馬）",
+          "7頭以上（ほぼ全頭）",
+          "その時の気分で変わる",
+          "複勝で1頭だけ（最小限）"
+        ],
+        scores: [3, 2, 0, -2, -1, 3]
+      },
+      {
+        q: "馬券購入で優先することは？",
+        options: [
+          "的中率が高いことが最優先",
+          "的中率と配当のバランス",
+          "配当が出ればいい（的中率は二の次）",
+          "大穴を当てる醍醐味",
+          "毎月プラスになればいい",
+          "万馬券を狙う"
+        ],
+        scores: [3, 1, -1, -2, 2, -3]
+      },
+      {
+        q: "『推し馬』に投票するとき、どんな気持ち？",
+        options: [
+          "成績がいいから投票する（実力で判定）",
+          "推し馬が出走したら必ず投票（推し活優先）",
+          "推し馬が負けそうなレースでも応援投票する",
+          "推し馬が1着でなくても配当が出れば満足",
+          "推し馬が出走するなら、他の馬には投票しない",
+          "推し馬が出走するなら、大穴狙いで応援する"
+        ],
+        scores: [2, 0, 0, 0, 1, -1]
+      },
+      {
+        q: "レース予想で『本命』をどう定義するか",
+        options: [
+          "一番勝つ確率が高い馬（統計的に最有力）",
+          "自分が『来そう』と感じた馬（感覚的有力）",
+          "複数の有力馬の中から選ぶ",
+          "本命がいない場合もある（レース次第）",
+          "本命より『穴馬の方が面白い』と思う",
+          "本命は決めず、穴馬を中心に考える"
+        ],
+        scores: [3, 1, 1, 0, -2, -3]
+      },
+      {
+        q: "競馬仲間と予想情報をどう共有する？",
+        options: [
+          "ほぼ共有しない（自分の予想は秘密）",
+          "参考程度に情報交換（自分の判定を優先）",
+          "積極的に情報交換（相互参考）",
+          "SNSで自分の予想を公開している",
+          "有名馬券師の予想を参考にする",
+          "穴馬情報を共有して、みんなで大穴を狙う"
+        ],
+        scores: [1, 2, 0, 0, 1, -2]
+      },
+      {
+        q: "『推し活文化』への親近感は？",
+        options: [
+          "面白い（推し活に共感できる）",
+          "興味がない（競馬は予想が全て）",
+          "推し馬がいると、予想が楽しくなる",
+          "推し馬に全力投球する（推し活>予想）",
+          "推し馬の大穴を狙う応援が楽しい",
+          "推し活と利益は別（推し馬には投票しない）"
+        ],
+        scores: [0, 2, 0, 0, -1, 1]
+      },
+      {
+        q: "馬券を購入する際の計画性は？",
+        options: [
+          "月の予算を決め、1レースの購入額も決めている",
+          "1レースの予算はある程度決めている",
+          "その日の気分で購入額が変わる",
+          "『今日は勝てそう』と感じたら、大きく賭ける",
+          "計画性なし（気の向くままに購入）",
+          "負けを取り戻すために購入額を増やす"
+        ],
+        scores: [3, 2, 0, -1, -2, -3]
+      },
+      {
+        q: "自分の予想が外れたとき、どう考える？",
+        options: [
+          "データ分析が足りなかったと反省",
+          "運が悪かった＆運気待ち",
+          "次のレースのチャンスと前向きに考える",
+          "予想が外れることは当たり前",
+          "『あの馬、来てたはず』と後悔する",
+          "外れた分、次は大穴を狙う心理になる"
+        ],
+        scores: [2, 0, -1, 0, 0, -2]
+      },
+      {
+        q: "1日に複数のレースを予想するとき？",
+        options: [
+          "各レース、本命を軸に堅実に予想",
+          "序盤は堅実、後半は攻撃的に予想",
+          "負けてる時間帯は大穴を狙う",
+          "1つのレースで大勝利を狙う",
+          "全レース、同じスタイルで一貫性を保つ",
+          "その日の『流れ』『ツキ』を感じて柔軟に対応"
+        ],
+        scores: [3, 1, -1, -2, 2, 0]
+      },
+      {
+        q: "競馬全体に対する『人生観』で最も近いのは？",
+        options: [
+          "趣味の一つ。楽しみながら、細く長く続けたい",
+          "適度な緊張感とエンタメを楽しむ",
+          "月々の収入源にしたい（利益重視）",
+          "たまに大穴を当てる喜びが最高",
+          "毎回『今日は来そう』という期待感を楽しむ",
+          "ギャンブルの興奮・スリルそのもの"
+        ],
+        scores: [2, 1, 2, -2, 0, -2]
+      }
+    ];
+
+    // ===== 診断結果データ =====
+    const resultData = {
+      stable: {
+        name: "安定狙い層",
+        emoji: "🎯",
+        subtype: "本命軸・堅実型",
+        description: "あなたは『着実に的中を積み重ねる』ことに価値を感じるタイプです。\n\n競馬では本命一点買いや複勝狙いで、堅実な利益を目指してきた経験が活かせます。\n\nボートレースでも、本命艇を軸に『的中率重視』の投票パターンを採用することで、\nコンスタントにプラスを積み重ねることができるでしょう。",
+        patterns: ["3連単「1-2-3」", "3連単「1-3-2」"],
+        patternInfo: "1着を本命艇に限定し、2-3着は準本命クラスで絞ります。\n的中率が50-60%で、配当は150円～500円程度が期待できます。",
+        analysis: [
+          {
+            item: "リスク許容度",
+            keuma: "低い（月3-10,000円程度）",
+            boat: "本命艇を軸に投票",
+            tamakawa: "平日の穏やかな流れで本命軸が有効"
+          },
+          {
+            item: "推し活の傾向",
+            keuma: "実力で判定（感情的でない）",
+            boat: "実績のあるA1選手を信頼",
+            tamakawa: "選手の実績データを重視"
+          },
+          {
+            item: "投票戦略",
+            keuma: "一貫性重視",
+            boat: "毎レース本命中心",
+            tamakawa: "潮が安定する平日夜間が狙い目"
+          },
+          {
+            item: "心理状態",
+            keuma: "冷静・分析的",
+            boat: "データ重視",
+            tamakawa: "モーター情報の日々チェック"
+          }
+        ],
+        advice: [
+          {
+            title: "🌊 潮の時間帯を理解する",
+            desc: "多摩川は潮の影響が大きいため、『本命艇が強い時間帯』を見つけることが重要です。同じ時間帯のレースを複数追跡して、パターンを掴みましょう。"
+          },
+          {
+            title: "📊 モーター情報の活用",
+            desc: "本命艇の『モーター番号』と『選手の得意モーター』を研究することで、本命性を高めることができます。毎日の情報更新をチェックしましょう。"
+          },
+          {
+            title: "🎯 『本命艇』の正確な見極め",
+            desc: "成績表から『本当に1着確率が高いのか』を検証します。オッズでなく、実績データを重視することが大切です。"
+          }
+        ],
+        budget: [
+          { range: "月5,000円", unit: "500-1,000円", races: "5-10", goal: "的中率50%以上" },
+          { range: "月10,000円", unit: "1,000-2,000円", races: "5-10", goal: "的中率50-60%" },
+          { range: "月20,000円", unit: "2,000-4,000円", races: "5-10", goal: "月間プラス8,000-10,000円" }
+        ]
+      },
+
+      balance: {
+        name: "中穴狙い層",
+        emoji: "⚡",
+        subtype: "本命+穴のバランス型",
+        description: "あなたは『堅実さと興奮のバランス』を求めるタイプです。\n\n競馬では本命+穴馬の流しや、二番人気+穴といった\n複合的な予想戦略を採用してきたことでしょう。\n\nボートレースでも、本命＆準本命を軸に、\n若干の穴艇を組み合わせることで『月2-3回の中穴』を狙えます。",
+        patterns: ["3連単「1-4-5」", "3連単「2-1-3」"],
+        patternInfo: "本命が来ても、2-3着が穴艇の組み合わせ。\n準本命1着の逆転も同時に狙います。\n的中率40-50%、配当500円～2,000円程度。",
+        analysis: [
+          {
+            item: "リスク許容度",
+            keuma: "中程度（月10-30,000円程度）",
+            boat: "本命+若干の穴を組み合わせ",
+            tamakawa: "準本命や外枠穴艇に注目"
+          },
+          {
+            item: "推し活の傾向",
+            keuma: "バランス型（実力+応援）",
+            boat: "実績のある選手＋期待の新人",
+            tamakawa: "本命+B1グレード選手の組み合わせ"
+          },
+          {
+            item: "投票戦略",
+            keuma: "臨機応変",
+            boat: "メンバー構成に応じて柔軟に対応",
+            tamakawa: "外枠穴が活躍しやすい時間帯を探す"
+          },
+          {
+            item: "心理状態",
+            keuma: "バランス重視",
+            boat: "期待値を計算しながらも楽しむ",
+            tamakawa: "データ+直感のブレンド"
+          }
+        ],
+        advice: [
+          {
+            title: "🔄 『本命が来ない時』への対策",
+            desc: "多摩川は流れが複雑なため、本命が来ないレースもあります。『2-1-3』パターンで準本命1着の可能性を常に意識しておきましょう。"
+          },
+          {
+            title: "🎯 外枠穴艇の見つけ方",
+            desc: "多摩川では外枠（4-5-6番）が意外と活躍します。『1-4-5』で外枠穴を拾う戦略が、高配当を生む秘訣です。"
+          },
+          {
+            title: "📈 『月2-3回の中穴』を目指す",
+            desc: "毎レース堅実に予想しながら、月2-3回の中穴（500-2000円）で月間利益を作る。バランスの取れたアプローチです。"
+          }
+        ],
+        budget: [
+          { range: "月10,000円", unit: "1,000-2,000円", races: "5-10", goal: "月2回中穴" },
+          { range: "月20,000円", unit: "2,000-4,000円", races: "5-10", goal: "月3回中穴で月間利益" },
+          { range: "月30,000円", unit: "3,000-6,000円", races: "5-10", goal: "月4-5回で安定利益" }
+        ]
+      },
+
+      challenge: {
+        name: "大穴狙い層",
+        emoji: "💎",
+        subtype: "穴艇中心・チャレンジ型",
+        description: "あなたは『ロマンと興奮』を求めるタイプです。\n\n競馬では万馬券を狙ったり、全穴買いで大勝利の喜びを\n経験してきたことでしょう。\n\nボートレースでも、本命を外し、穴艇同士の組み合わせで\n大穴を狙うことで『1-2回の大勝ち』を目指せます。\n\nただし、外れが続くことも覚悟する必要があります。",
+        patterns: ["3連単「4-5-6」", "3連単「6-3-2」"],
+        patternInfo: "本命外の『外枠三連』と『外枠1着+多様な組み合わせ』。\n的中率10-20%だが、配当2,000円～10,000円以上の大勝ちを狙えます。",
+        analysis: [
+          {
+            item: "リスク許容度",
+            keuma: "高い（月10-50,000円以上）",
+            boat: "穴艇同士の組み合わせ",
+            tamakawa: "外枠艇（4-5-6）の逆転を狙う"
+          },
+          {
+            item: "推し活の傾向",
+            keuma: "新人や下位選手を応援",
+            boat: "B2グレード選手やルーキー",
+            tamakawa: "誰も予想していない艇に投票"
+          },
+          {
+            item: "投票戦略",
+            keuma: "攻撃的・大穴重視",
+            boat: "複数パターン投票で確率UP",
+            tamakawa: "潮が乱れる時間帯に集中投票"
+          },
+          {
+            item: "心理状態",
+            keuma: "興奮・期待感重視",
+            boat: "『来たら大変』という興奮を楽しむ",
+            tamakawa: "不規則な流れを味方にする"
+          }
+        ],
+        advice: [
+          {
+            title: "⚠️ 『外れが続く』ことの覚悟",
+            desc: "的中率10-20%なので、外れることが多いです。『1-2回の大穴で月間プラス』という戦略であれば、精神的に安定します。"
+          },
+          {
+            title: "🌊 潮の『変則時間帯』を攻める",
+            desc: "多摩川は潮が乱れる時間帯（朝方・夜間）に外枠艇が活躍しやすくなります。こうした時間帯に集中投票するのが秘訣です。"
+          },
+          {
+            title: "💰 投票金額の上限を決める",
+            desc: "沼にハマる危険性があるため、『月の投票額の上限』を決め、絶対に超えないルールを作りましょう。"
+          }
+        ],
+        budget: [
+          { range: "月10,000円", unit: "1,000-2,000円", races: "1-2回大穴狙い", goal: "月1回的中で月間利益" },
+          { range: "月20,000円", unit: "2,000-4,000円", races: "2-3回大穴狙い", goal: "月1-2回的中で月間5000円以上" },
+          { range: "月50,000円", unit: "5,000-10,000円", races: "複数回大穴狙い", goal: "月1-2回的中で月間20000円以上" }
+        ]
+      }
+    };
+
+    // ===== 状態管理 =====
+    let currentQuestionIndex = 0;
+    let answers = [];
+    let totalScore = 0;
+    let resultType = null;
+
+    // ===== 初期化 =====
+    function initQuiz() {
+      document.getElementById("totalQuestions").textContent = quizData.length;
+      loadQuestion();
+    }
+
+    // ===== 質問読み込み =====
+    function loadQuestion() {
+      const q = quizData[currentQuestionIndex];
+      
+      document.getElementById("questionText").textContent = q.q;
+      document.getElementById("qNum").textContent = currentQuestionIndex + 1;
+      document.getElementById("currentQuestion").textContent = currentQuestionIndex + 1;
+      
+      const progressPercent = ((currentQuestionIndex + 1) / quizData.length) * 100;
+      document.getElementById("progressFill").style.width = progressPercent + "%";
+      document.getElementById("progressPercent").textContent = Math.round(progressPercent) + "%";
+      
+      const optionsContainer = document.getElementById("optionsContainer");
+      optionsContainer.innerHTML = "";
+      
+      q.options.forEach((option, index) => {
+        const label = document.createElement("label");
+        label.className = "option";
+        label.innerHTML = `
+          <input type="radio" name="answer" value="${index}" onchange="enableNextButton()">
+          <div>
+            <div class="option-text">${option}</div>
+          </div>
+        `;
+        optionsContainer.appendChild(label);
+      });
+      
+      document.getElementById("nextBtn").disabled = true;
+      document.getElementById("backBtn").style.display = 
+        currentQuestionIndex === 0 ? "none" : "inline-block";
+    }
+
+    // ===== 次ボタン有効化 =====
+    function enableNextButton() {
+      document.getElementById("nextBtn").disabled = false;
+    }
+
+    // ===== 次へ進む =====
+    function nextQuestion() {
+      const selected = document.querySelector('input[name="answer"]:checked');
+      if (!selected) return;
+      
+      const selectedIndex = parseInt(selected.value);
+      answers.push(selectedIndex);
+      
+      // スコアを加算
+      const currentQ = quizData[currentQuestionIndex];
+      totalScore += currentQ.scores[selectedIndex];
+      
+      if (currentQuestionIndex < quizData.length - 1) {
+        currentQuestionIndex++;
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    // ===== 戻る =====
+    function prevQuestion() {
+      if (currentQuestionIndex > 0) {
+        const currentQ = quizData[currentQuestionIndex];
+        totalScore -= currentQ.scores[answers[currentQuestionIndex]];
+        currentQuestionIndex--;
+        answers.pop();
+        loadQuestion();
+      }
+    }
+
+    // ===== 結果判定 =====
+    function getResultType() {
+      if (totalScore >= 15) {
+        return "stable";
+      } else if (totalScore >= -5) {
+        return "balance";
+      } else {
+        return "challenge";
+      }
+    }
+
+    // ===== 結果表示 =====
+    function showResult() {
+      resultType = getResultType();
+      const result = resultData[resultType];
+
+      // フォーム非表示、結果表示
+      document.getElementById("quizSection").classList.remove("active");
+      document.getElementById("homeSection").style.display = "none";
+      document.getElementById("resultSection").classList.add("active");
+
+      // ===== ヘッダー =====
+      document.getElementById("resultEmoji").textContent = result.emoji;
+      document.getElementById("resultType").textContent = result.name;
+      document.getElementById("resultSubtype").textContent = result.subtype;
+      document.getElementById("resultDescription").textContent = result.description;
+
+      // ===== 投票パターン =====
+      const votingPatterns = document.getElementById("votingPatterns");
+      votingPatterns.innerHTML = "";
+      result.patterns.forEach((pattern, idx) => {
+        const item = document.createElement("div");
+        item.className = "pattern-item";
+        item.innerHTML = `
+          <div class="pattern-label">パターン${idx + 1}</div>
+          <div class="pattern-number">${pattern}</div>
+          <div class="pattern-desc">
+            ${idx === 0 ? "本命軸パターン" : "穴艇パターン"}
+          </div>
+        `;
+        votingPatterns.appendChild(item);
+      });
+
+      const votingInfo = document.getElementById("votingInfo");
+      votingInfo.innerHTML = `<strong>📊 パターン説明：</strong><br>${result.patternInfo}`;
+
+      // ===== 分析テーブル =====
+      const analysisTable = document.getElementById("analysisTable");
+      analysisTable.innerHTML = "";
+      result.analysis.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.item}</td>
+          <td>${row.keuma}</td>
+          <td>${row.boat}</td>
+          <td>${row.tamakawa}</td>
+        `;
+        analysisTable.appendChild(tr);
+      });
+
+      // ===== アドバイス =====
+      const adviceCards = document.getElementById("adviceCards");
+      adviceCards.innerHTML = "";
+      result.advice.forEach(advice => {
+        const card = document.createElement("div");
+        card.className = "info-card";
+        card.innerHTML = `
+          <h4>${advice.title}</h4>
+          <p>${advice.desc}</p>
+        `;
+        adviceCards.appendChild(card);
+      });
+
+      // ===== 予算テーブル =====
+      const budgetTable = document.getElementById("budgetTable");
+      budgetTable.innerHTML = "";
+      result.budget.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.range}</td>
+          <td>${row.unit}</td>
+          <td>${row.races}</td>
+          <td>${row.goal}</td>
+        `;
+        budgetTable.appendChild(tr);
+      });
+    }
+
+    // ===== ナビゲーション =====
+    function startQuiz() {
+      document.getElementById("homeSection").style.display = "none";
+      document.getElementById("quizSection").classList.add("active");
+      currentQuestionIndex = 0;
+      answers = [];
+      totalScore = 0;
+      initQuiz();
+    }
+
+    function goHome() {
+      location.reload();
+    }
+
+    function visitTamakawa() {
+      alert("多摩川競艇へ移動します\nhttps://www.boatrace-tamagawa.com/");
+      // window.open("https://www.tamagawa-kyotei.jp/");
+    }
+
+    // ===== Xシェア機能 =====
+    function shareToX() {
+      const result = resultData[resultType];
+      const text = `私のボートレース投票タイプは「${result.name}」です！\n推奨パターン：${result.patterns.join(" / ")}\n\nボートレース多摩川でのおすすめ投票パターン診断\n#ボートレース #ボートレース多摩川 #投票診断`;
+      
+      const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}&hashtags=ボートレース,多摩川競艇,投票診断`;
+      window.open(url, "_blank", "width=550,height=420");
+    }
+
+    // ===== URL コピー機能 =====
+    function copyResultURL() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const notification = document.getElementById("copyNotification");
+        notification.classList.add("show");
+        setTimeout(() => {
+          notification.classList.remove("show");
+        }, 3000);
+      }).catch(() => {
+        alert("URLのコピーに失敗しました");
+      });
+    }
+
+    // ===== 初期表示 =====
+    window.addEventListener("DOMContentLoaded", () => {
+      // 初期状態: ホームセクション表示
+    });
+  </script>
+</body>
+</html>
